@@ -1,0 +1,30 @@
+---
+// Who it is for and who it is not. Fit is defined by the content (a repeatable
+// series), never by an audience label, so brands, creators and agencies all
+// qualify without being named.
+const isFor = ['Podcasts and shows', 'Street interviews', 'A set of channels or accounts on a repeatable format'];
+const notFor = ['One-off videos with no repeatable format', 'Posting a video here and there', 'A new creative concept every time'];
+---
+
+<section id="fit" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">Who it's for</p>
+    <h2 class="h2 mt-4 max-w-[18ch]">For anyone running a series<span class="dot">.</span></h2>
+    <p class="lede mt-6 max-w-[52ch]">Clik works when the same short-form format gets made again and again.</p>
+
+    <div class="mt-12 grid gap-4 md:grid-cols-2">
+      <div class="card">
+        <h3 class="text-[15px] font-semibold" style="color: var(--blue); letter-spacing: 0 !important;">A good fit</h3>
+        <ul class="mt-5 space-y-4">
+          {isFor.map((item) => <li class="flex gap-3 text-[19px] font-medium tracking-tight"><span style="color: var(--blue);" aria-hidden="true">✓</span>{item}</li>)}
+        </ul>
+      </div>
+      <div class="card is-flat" style="background: transparent;">
+        <h3 class="text-[15px] font-semibold" style="color: var(--mute); letter-spacing: 0 !important;">Not a fit</h3>
+        <ul class="mt-5 space-y-4">
+          {notFor.map((item) => <li class="flex gap-3 text-[19px] font-medium tracking-tight" style="color: var(--mute);"><span aria-hidden="true">✕</span>{item}</li>)}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

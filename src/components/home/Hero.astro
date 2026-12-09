@@ -1,0 +1,37 @@
+---
+// Home hero: the claim and the free-report form (email first) beside the cascade picture.
+// On phones the order is title, picture, form, then the description, so the email
+// field stays on the first screen.
+import SampleForm from './SampleForm';
+import HeroCascade from './HeroCascade.astro';
+---
+
+<section id="hero" class="pt-[100px] md:pt-36 lg:pt-32">
+  <div class="wrap grid grid-cols-1 items-center gap-x-10 gap-y-3 lg:gap-y-8 lg:grid-cols-[1fr_1.08fr]">
+    <div class="lg:col-start-1 lg:row-start-1 lg:self-end">
+      <h1 class="h1 hero-h1 max-w-[14ch]">
+        Video agents that post for you, and learn what works<span class="dot">.</span>
+      </h1>
+      <p class="lede mt-6 hidden max-w-[46ch] lg:block">
+        Five on-brand clips a day from footage you already have. New episodes, old ones, even videos you have already posted.
+      </p>
+    </div>
+
+    <div class="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mr-10">
+      <HeroCascade />
+    </div>
+
+    <div id="sample" class="max-w-[520px] lg:col-start-1 lg:row-start-2 lg:self-start">
+      <p class="mb-3 text-[15px] font-semibold">Get a free report on your account.</p>
+      <SampleForm
+        client:load
+        source="home-sample"
+        cta="Get my free report"
+      />
+      <p class="lede mt-6 lg:hidden">
+        Five on-brand clips a day from footage you already have. New episodes, old ones, even videos you have already posted.
+      </p>
+      <p class="mt-3 text-[13px]" style="color: var(--mute);">Our agents study your public posts and estimate how many more views the videos you already have could reach.</p>
+    </div>
+  </div>
+</section>

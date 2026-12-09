@@ -5,8 +5,6 @@
 //
 // The CTA is deliberately quiet until the hero's own CTA leaves the screen —
 // two identical royce buttons in one viewport just split the click.
-// Solutions dropdown segments by audience: creators / agencies / media teams.
-// Founding Creators lives in the footer, not the primary nav.
 interface Props {
   theme?: 'cream' | 'midnight';
 }
@@ -37,20 +35,15 @@ const t = light
       burger: '#0E1834',
     };
 
-// Pricing is audience-contextual: on the agencies and media-teams pages it
-// jumps to that page's own plans section, since both now carry one. Everywhere
-// else it goes to the home pricing tier grid.
-const onAgenciesPage = Astro.url.pathname.startsWith('/use-cases/agencies');
-const onMediaPage = Astro.url.pathname.startsWith('/use-cases/media-teams');
-const pricingHref = onAgenciesPage ? '#agency-plans' : onMediaPage ? '#media-plans' : '/#pricing';
+const pricingHref = '/#pricing';
+const onAgenciesPage = false; // the agencies page is retired; kept so the tracking attributes below stay inert
 
-const solutions = [
-  { label: 'For Creators', href: '/use-cases/creators', track: 'CreatorNavClick', trackParams: { audience: 'creator', surface: 'nav' } },
-  { label: 'For Agencies', href: '/use-cases/agencies', track: 'AgencyNavClick', trackParams: { audience: 'agency', surface: 'nav' } },
-  { label: 'For Media Teams', href: '/use-cases/media-teams', track: 'MediaNavClick', trackParams: { audience: 'media', surface: 'nav' } },
-];
-
+// Clik sells a service now, so the bar walks the homepage story and ends on a
+// call. Sign in stays for existing software customers.
+const CALENDLY_URL = 'https://calendly.com/clikphotos/clik-agency-demo';
 const navLinks = [
+  { label: 'How it works', href: '/#versions' },
+  { label: 'Results', href: '/#results' },
   {
     label: 'Pricing',
     href: pricingHref,
@@ -58,7 +51,6 @@ const navLinks = [
     track: onAgenciesPage ? 'AgencyPricingNavClick' : undefined,
     trackParams: onAgenciesPage ? { audience: 'agency', surface: 'nav' } : undefined,
   },
-  { label: 'Learn', href: '/docs' },
 ];
 ---
 
@@ -72,30 +64,6 @@ const navLinks = [
 
     <!-- Desktop nav -->
     <div class="hidden items-center gap-8 md:flex">
-
-      <!-- Solutions dropdown -->
-      <div class="group relative">
-        <button class={`flex items-center gap-1 font-ui text-sm font-bold transition-colors ${t.link}`}>
-          Solutions
-          <svg class="h-3 w-3 opacity-50 transition-transform group-hover:rotate-180" viewBox="0 0 12 12" fill="none">
-            <path d="M3 5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-        <div class="pointer-events-none absolute left-1/2 top-full -translate-x-1/2 pt-3 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:opacity-100">
-          <div class={`min-w-[210px] rounded-xl border p-1.5 ${t.panel}`} style={t.panelStyle}>
-            {solutions.map((item) => (
-              <a
-                href={item.href}
-                data-track-click={item.track}
-                data-track-params={JSON.stringify(item.trackParams)}
-                class={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 font-ui text-sm font-bold transition-colors ${t.panelLink}`}
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
 
       {navLinks.map((link) => (
         <a
@@ -117,10 +85,10 @@ const navLinks = [
         Sign in
       </a>
       <a
-        href="https://app.clik.vision/sign-up"
+        href={CALENDLY_URL}
         class="nav-cta hidden items-center gap-1.5 rounded-lg px-4 py-2 font-ui text-sm font-bold md:inline-flex"
       >
-        Start for free <span aria-hidden="true">→</span>
+        Book a call <span aria-hidden="true">→</span>
       </a>
       <button
         id="mobile-menu-btn"
@@ -167,20 +135,14 @@ const navLinks = [
 
   <!-- Scrollable nav content -->
   <nav class="flex-1 overflow-y-auto px-6 pb-6 pt-3">
-    {solutions.map((item, i) => (
-      <a
-        href={item.href}
-        data-track-click={item.track}
-        data-track-params={JSON.stringify({ ...item.trackParams, surface: 'mobile-drawer' })}
-        class="mobile-menu-link mobile-menu-row stagger-row"
-        style={`--i: ${i}`}
-      >
-        <span class="flex items-center gap-2">
-          {item.label}
-        </span>
-        <svg class="mobile-menu-chevron" viewBox="0 0 14 14" fill="none"><path d="M5 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      </a>
-    ))}
+    <a href="/#versions" class="mobile-menu-link mobile-menu-row stagger-row" style="--i: 1">
+      <span>How it works</span>
+      <svg class="mobile-menu-chevron" viewBox="0 0 14 14" fill="none"><path d="M5 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </a>
+    <a href="/#results" class="mobile-menu-link mobile-menu-row stagger-row" style="--i: 2">
+      <span>Results</span>
+      <svg class="mobile-menu-chevron" viewBox="0 0 14 14" fill="none"><path d="M5 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </a>
     <a
       href={pricingHref}
       data-track-click={onAgenciesPage ? 'AgencyPricingNavClick' : undefined}
@@ -191,10 +153,6 @@ const navLinks = [
       <span>Pricing</span>
       <svg class="mobile-menu-chevron" viewBox="0 0 14 14" fill="none"><path d="M5 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </a>
-    <a href="/docs" class="mobile-menu-link mobile-menu-row stagger-row" style="--i: 4">
-      <span>Learn</span>
-      <svg class="mobile-menu-chevron" viewBox="0 0 14 14" fill="none"><path d="M5 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    </a>
   </nav>
 
   <!-- Pinned bottom CTA -->
@@ -203,8 +161,8 @@ const navLinks = [
       <a href="https://app.clik.vision" class="mobile-menu-link font-ui text-sm font-bold text-clik-midnight/65 transition-colors hover:text-clik-midnight">
         Sign in
       </a>
-      <a href="https://app.clik.vision/sign-up" class="mobile-menu-link clik-btn clik-btn-primary ml-auto">
-        Start for free <span aria-hidden="true">→</span>
+      <a href={CALENDLY_URL} class="mobile-menu-link clik-btn clik-btn-primary ml-auto">
+        Book a call <span aria-hidden="true">→</span>
       </a>
     </div>
   </div>

@@ -1,0 +1,25 @@
+---
+// Logo row under the hero. Every logo sits in the same tile so the row reads
+// as a set; `filter` turns white-knockout artwork dark for the light page.
+const logos = [
+  { src: '/images/testimonials/keller-williams.png', alt: 'Keller Williams', h: 'h-8', filter: '' },
+  { src: '/images/testimonials/dapper.png', alt: 'Dapper', h: 'h-6', filter: '' },
+  { src: '/images/testimonials/oasis.png', alt: 'Oasis', h: 'h-6', filter: 'grayscale invert' },
+  { src: '/images/testimonials/feed-studios.png', alt: 'Feed Studios', h: 'h-4', filter: 'invert' },
+  { src: '/images/testimonials/mae-media.png', alt: 'MAE Media', h: 'h-5', filter: 'invert' },
+  { src: '/images/testimonials/endorphins-running.png', alt: 'Endorphins Running', h: 'h-6', filter: 'invert' },
+];
+---
+
+<section id="logos" class="pt-16 md:pt-24">
+  <div class="wrap">
+    <p class="text-center text-[14px] font-semibold" style="color: var(--mute);">Trusted by</p>
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {logos.map((l) => (
+        <div class="panel flex h-24 items-center justify-center px-5" style="border-radius: 18px;">
+          <img src={l.src} alt={l.alt} class={`${l.h} w-auto mix-blend-multiply ${l.filter}`} loading="lazy" />
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

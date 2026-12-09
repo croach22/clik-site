@@ -23,6 +23,14 @@ export default defineConfig({
   output: 'hybrid',
   adapter: vercel(),
   integrations: [tailwind(), react()],
+  // Retired software-era pages; old links and ads land on the homepage.
+  redirects: {
+    '/use-cases/agencies': '/',
+    '/use-cases/creators': '/',
+    '/use-cases/media-teams': '/',
+    '/founding-creators': '/',
+    '/concept': '/',
+  },
   markdown: {
     rehypePlugins: [rehypePlaceholderImages],
   },

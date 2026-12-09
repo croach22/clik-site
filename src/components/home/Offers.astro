@@ -1,0 +1,105 @@
+---
+// The two offers and the integrations map. Nav and footer "Pricing" links
+// land on #pricing. Both offers need a human in the loop; the cards differ
+// only in whose team that is. Map names must be tools Clik really connects.
+const CALENDLY_URL = 'https://calendly.com/clikphotos/clik-agency-demo';
+
+const offers = [
+  {
+    name: 'Done with you', price: '$999', who: 'Your team is the human in the loop.',
+    body: 'We build the systems and teach you how to use them.',
+    points: ['Custom agents built for your formats', 'Custom integrations with the tools you already use', 'Training for your team'],
+    featured: false,
+  },
+  {
+    name: 'Done for you', price: '$2,999+', who: 'We are the human in the loop.',
+    body: 'The same systems, run by our team.',
+    points: ['Our editors review every clip before it posts', 'Planning, editing, scheduling and reporting', 'Custom integrations with the tools you already use'],
+    featured: true,
+  },
+];
+
+// Map geometry: four nodes each side of the Clik block, one curve per node.
+// The map is a sample, so the last node says so; icons live in
+// /images/integrations and a node without one renders as text only.
+type Tool = { name: string; icon?: string };
+const left: Tool[] = [
+  { name: 'Dropbox', icon: 'dropbox' }, { name: 'Google Drive', icon: 'googledrive' },
+  { name: 'YouTube', icon: 'youtube' }, { name: 'Slack', icon: 'slack' },
+];
+const right: Tool[] = [
+  { name: 'Claude', icon: 'claude' }, { name: 'Codex', icon: 'openai' },
+  { name: 'Instagram', icon: 'instagram' }, { name: 'and more' },
+];
+const all = [...left, ...right];
+const W = 760, H = 320, CX = W / 2, CY = H / 2, NW = 150, NH = 44;
+const ys = [40, 120, 200, 280];
+const curve = (x: number, y: number, side: -1 | 1) =>
+  `M${x} ${y} C${x - side * 90} ${y}, ${CX + side * 150} ${CY}, ${CX + side * 62} ${CY}`;
+---
+
+<section id="pricing" class="sec" style="background: var(--panel);">
+  <div class="wrap">
+    <p class="eyebrow">Pricing</p>
+    <h2 class="h2 mt-4">Two ways to work with us<span class="dot">.</span></h2>
+    <p class="lede mt-6 max-w-[52ch]">Clik's agents need a human in the loop. You choose whether that's your team or ours.</p>
+
+    <div class="mt-12 grid gap-4 md:grid-cols-2">
+      {offers.map((o) => (
+        <div class={`card flex flex-col ${o.featured ? 'is-blue' : ''}`}>
+          <h3 class="h3">{o.name}</h3>
+          <p class="mt-5">
+            <span class="text-[40px] font-semibold tracking-tight">{o.price}</span>
+            <span class="text-[15px] opacity-70"> /mo</span>
+          </p>
+          <p class="mt-2 text-[16px] font-semibold">{o.who}</p>
+          <p class="mt-1 text-[16px]" style={o.featured ? 'opacity: .92' : 'color: var(--mute)'}>{o.body}</p>
+          <ul class="mb-9 mt-6 space-y-3">
+            {o.points.map((p) => (
+              <li class="flex items-start gap-2.5 text-[15px] leading-snug" style={o.featured ? 'opacity: .92' : 'color: var(--mute)'}>
+                <span aria-hidden="true">✓</span>{p}
+              </li>
+            ))}
+          </ul>
+          <a href={CALENDLY_URL} class={`btn mt-auto w-full ${o.featured ? 'btn-white' : 'btn-line'}`}>Book a call</a>
+        </div>
+      ))}
+    </div>
+
+    <div class="card mt-4" style="padding: clamp(24px, 4vw, 44px);">
+      <h3 class="h3">Built into the tools you already use</h3>
+      <p class="mt-2 max-w-[56ch] text-[16px] leading-relaxed" style="color: var(--mute);">
+        On either offer we build your custom integrations, so footage comes in from where it lives and you run Clik from where you work.
+      </p>
+
+      <svg class="mt-8 hidden w-full md:block" viewBox={`0 0 ${W} ${H}`} role="img"
+        aria-label={`Clik connects to ${all.map((t) => t.name).join(', ')}.`}>
+        {left.map((_, i) => <path d={curve(NW, ys[i], -1)} fill="none" stroke="rgba(11,13,18,.18)" stroke-width="1.5" />)}
+        {right.map((_, i) => <path d={curve(W - NW, ys[i], 1)} fill="none" stroke="rgba(11,13,18,.18)" stroke-width="1.5" />)}
+        {[left, right].map((side, s) => side.map((t, i) => {
+          const x = s === 0 ? 0 : W - NW;
+          return (
+            <g>
+              <rect x={x} y={ys[i] - NH / 2} width={NW} height={NH} rx="12"
+                fill={t.icon ? '#f1efe9' : 'none'} stroke={t.icon ? 'none' : 'rgba(11,13,18,.25)'} stroke-dasharray="5 5" />
+              {t.icon && <image href={`/images/integrations/${t.icon}.svg`} x={x + 16} y={ys[i] - 10} width="20" height="20" />}
+              <text x={t.icon ? x + 46 : x + NW / 2} y={ys[i] + 5} text-anchor={t.icon ? 'start' : 'middle'}
+                font-size="15" font-weight="600" fill={t.icon ? '#0b0d12' : '#5c6270'}>{t.name}</text>
+            </g>
+          );
+        }))}
+        <rect x={CX - 62} y={CY - 34} width="124" height="68" rx="18" fill="#5481e8" />
+        <image href="/logo-white.svg" x={CX - 40} y={CY - 15.3} width="80" height="30.6" />
+      </svg>
+
+      <ul class="mt-6 flex flex-wrap gap-2 md:hidden">
+        {all.map((t) => (
+          <li class="flex items-center gap-2 rounded-xl px-3.5 py-2 text-[14px] font-semibold"
+            style={t.icon ? 'background: var(--panel);' : 'color: var(--mute); border: 1px dashed rgba(11,13,18,.25);'}>
+            {t.icon && <img src={`/images/integrations/${t.icon}.svg`} alt="" class="h-4 w-4" />}{t.name}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,57 @@
+---
+// How it works: where the extra views come from, in three steps, each with a
+// small coded chart. The charts are shapes only, so they claim no figures.
+// The second half of how it works; the nav and footer link to #versions above it.
+const bars = [30, 46, 100, 38, 22];
+const week = [1, 1, 2, 1, 1, 0, 1, 1, 2, 1, 1, 1, 0, 0, 1, 1, 1, 2, 1, 0, 0];
+---
+
+<section id="how" class="sec" style="padding-top: 0;">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 class="h2 mt-4 max-w-[16ch]">More new viewers from every video<span class="dot">.</span></h2>
+
+    <div class="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+      <div>
+        <div class="viz flex flex-col justify-center gap-3">
+          <div>
+            <p class="mb-1.5 text-[12px] font-semibold" style="color: var(--mute);">Your followers</p>
+            <div class="h-4 w-[22%] rounded-full" style="background: rgba(11,13,18,.22);"></div>
+          </div>
+          <div>
+            <p class="mb-1.5 text-[12px] font-semibold" style="color: var(--blue);">People who don't follow you</p>
+            <div class="h-4 w-full rounded-full" style="background: var(--blue);"></div>
+          </div>
+        </div>
+        <h3 class="h3 mt-6">Reach</h3>
+        <p class="mt-2 text-[16px] leading-relaxed" style="color: var(--mute);">
+          Every version posts as a trial reel. Instagram shows trial reels to people who don't follow you, so each idea gets several shots at new viewers over the following weeks.
+        </p>
+      </div>
+
+      <div>
+        <div class="viz flex items-end justify-center gap-3">
+          {bars.map((h) => (
+            <div class="w-9 rounded-t-md" style={`height: ${h}%; background: ${h === 100 ? 'var(--blue)' : 'rgba(11,13,18,.22)'};`}></div>
+          ))}
+        </div>
+        <h3 class="h3 mt-6">Winners</h3>
+        <p class="mt-2 text-[16px] leading-relaxed" style="color: var(--mute);">
+          The numbers say which version travelled. It goes to your profile, and it gets versions of its own, so a winner keeps working.
+        </p>
+      </div>
+
+      <div>
+        <div class="viz grid grid-cols-7 content-center gap-2">
+          {week.map((d) => (
+            <div class="aspect-square rounded-md" style={`background: ${d === 2 ? 'var(--blue)' : d === 1 ? 'rgba(11,13,18,.22)' : 'rgba(11,13,18,.07)'};`}></div>
+          ))}
+        </div>
+        <h3 class="h3 mt-6">Always on</h3>
+        <p class="mt-2 text-[16px] leading-relaxed" style="color: var(--mute);">
+          Agents watch your folder or channel, plan the next batch from what worked, and keep posting. A person approves every clip, on your team or ours.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,168 @@
+---
+// Hero picture: a month drawn isometric, one row per week. Each week opens
+// with a new episode (dark tile) and its clips; the week's winner (blue)
+// sends versions (light blue) into the next week. Heights are illustrative.
+// Winners get shorter toward the front rows so they don't hide the days behind.
+const S = 52;
+const C = 0.866;
+const OX = 325;
+const OY = 92;
+const p = (x: number, y: number, z = 0) => [OX + (x - y) * C * S, OY + (x + y) * 0.5 * S - z];
+const pts = (list: number[][]) => list.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' ');
+const quad = (x0: number, y0: number, x1: number, y1: number, z = 0) =>
+  pts([p(x0, y0, z), p(x1, y0, z), p(x1, y1, z), p(x0, y1, z)]);
+
+const COLS = 7;
+const weeks = [
+  { winner: { i: 3, h: 80 }, versions: [] as { i: number; h: number }[] },
+  { winner: { i: 2, h: 64 }, versions: [{ i: 1, h: 30 }, { i: 5, h: 36 }] },
+  { winner: { i: 5, h: 52 }, versions: [{ i: 0, h: 28 }, { i: 3, h: 34 }] },
+  { winner: { i: 1, h: 42 }, versions: [{ i: 3, h: 30 }, { i: 6, h: 26 }] },
+];
+const plain = [10, 16, 8, 20, 12, 18, 9, 14, 11, 7, 15, 22, 10, 13, 8, 17, 12, 9, 19];
+
+let n = 0;
+const cells = [];
+const arcs = [];
+weeks.forEach((wk, j) => {
+  cells.push({ i: -1, j, kind: 'episode', h: 8 });
+  for (let i = 0; i < COLS; i++) {
+    const v = wk.versions.find((q) => q.i === i);
+    const kind = wk.winner.i === i ? 'winner' : v ? 'version' : 'plain';
+    cells.push({ i, j, kind, h: kind === 'winner' ? wk.winner.h : v ? v.h : plain[n++ % plain.length] });
+  }
+  const prev = weeks[j - 1]?.winner;
+  wk.versions.forEach((v) => {
+    const a = p(prev.i + 0.5, j - 0.5, prev.h);
+    const b = p(v.i + 0.5, j + 0.5, v.h);
+    arcs.push({ j, d: `M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${((a[0] + b[0]) / 2).toFixed(1)} ${(Math.min(a[1], b[1]) - 46).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`, end: b });
+  });
+});
+const drawn = cells
+  .map((c) => {
+    const x0 = c.i + 0.14, x1 = c.i + 0.86, y0 = c.j + 0.14, y1 = c.j + 0.86;
+    return {
+      ...c,
+      slot: quad(c.i + 0.08, c.j + 0.08, c.i + 0.92, c.j + 0.92),
+      top: quad(x0, y0, x1, y1),
+      play: pts([p(c.i + 0.4, c.j + 0.34), p(c.i + 0.4, c.j + 0.66), p(c.i + 0.66, c.j + 0.5)]),
+      left: p(x0, y1), right: p(x1, y1), w: (x1 - x0) * C * S,
+    };
+  })
+  .sort((a, b) => a.i + a.j - (b.i + b.j));
+
+const SLAB = { x0: -1.4, y0: -0.3, x1: COLS + 0.3, y1: weeks.length + 0.3, t: 14 };
+const labels = weeks.map((_, j) => ({ j, at: p(SLAB.x0, j + 0.5), text: `Week ${j + 1}` }));
+const tagNew = p(4.5, 3.5, 12);
+const tagVer = p(6.5, 3.5, 26);
+
+// One keyframe set per week: the loop plays the month a week at a time.
+const LOOP = 14;
+const css = weeks
+  .map((_, k) => {
+    const s = 4 + k * 18, a = s + 3, b = s + 8;
+    return `
+@keyframes wk${k}-ep { 0%, ${s}% { opacity: 0; transform: translateY(-40px); } ${a}%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes wk${k}-fade { 0%, ${a}% { opacity: 0; } ${a + 1}%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes wk${k}-face { 0%, ${a}% { transform: scaleY(0); } ${b}%, 100% { transform: scaleY(1); } }
+@keyframes wk${k}-top { 0%, ${a}% { transform: translateY(0); } ${b}%, 100% { transform: translateY(calc(var(--h) * -1px)); } }
+@keyframes wk${k}-wface { 0%, ${a}% { transform: scaleY(0); } ${b}%, ${b + 3}% { transform: scaleY(0.2); } ${b + 9}%, 100% { transform: scaleY(1); } }
+@keyframes wk${k}-wtop { 0%, ${a}% { transform: translateY(0); } ${b}%, ${b + 3}% { transform: translateY(calc(var(--h) * -0.2px)); } ${b + 9}%, 100% { transform: translateY(calc(var(--h) * -1px)); } }
+@keyframes wk${k}-arc { 0%, ${a + 2}% { opacity: 0; } ${a + 6}%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .month .wk${k}.is-episode { animation: wk${k}-ep ${LOOP}s ease-out infinite; }
+  .month .wk${k}.pillar:not(.is-episode), .month .wk${k}.fade { animation: wk${k}-fade ${LOOP}s linear var(--d, 0ms) infinite; }
+  .month .wk${k}:not(.is-winner) .face { animation: wk${k}-face ${LOOP}s ease-out var(--d, 0ms) infinite; }
+  .month .wk${k}:not(.is-winner) .top { animation: wk${k}-top ${LOOP}s ease-out var(--d, 0ms) infinite; }
+  .month .wk${k}.is-winner .face { animation: wk${k}-wface ${LOOP}s ease-in-out var(--d, 0ms) infinite; }
+  .month .wk${k}.is-winner .top { animation: wk${k}-wtop ${LOOP}s ease-in-out var(--d, 0ms) infinite; }
+  .month .wk${k}.arc { animation: wk${k}-arc ${LOOP}s linear infinite; }
+}`;
+  })
+  .join('\n');
+---
+
+<svg class="month" viewBox="0 0 690 480" role="img" aria-label="A month of daily posts, week by week. Each week brings clips from a new episode, plus new versions of the previous week's best clip.">
+  <defs><filter id="month-blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="16" /></filter></defs>
+  <ellipse cx="350" cy="356" rx="270" ry="52" fill="rgba(11,13,18,.07)" filter="url(#month-blur)" />
+
+  <g>
+    <polygon points={pts([p(SLAB.x0, SLAB.y1), p(SLAB.x1, SLAB.y1), p(SLAB.x1, SLAB.y1, -SLAB.t), p(SLAB.x0, SLAB.y1, -SLAB.t)])} fill="#dcd8ce" />
+    <polygon points={pts([p(SLAB.x1, SLAB.y1), p(SLAB.x1, SLAB.y0), p(SLAB.x1, SLAB.y0, -SLAB.t), p(SLAB.x1, SLAB.y1, -SLAB.t)])} fill="#cfcabf" />
+    <polygon points={quad(SLAB.x0, SLAB.y0, SLAB.x1, SLAB.y1)} fill="#fff" />
+    {drawn.map((c) => <polygon points={c.slot} fill="#f1efe9" />)}
+  </g>
+
+  {labels.map((l) => <text class="week-label" x={l.at[0] - 10} y={l.at[1] + 4} text-anchor="end">{l.text}</text>)}
+
+  {drawn.map((c) => (
+    <g class={`pillar is-${c.kind} wk${c.j}`} style={`--h:${c.h}; --d:${Math.max(c.i, 0) * 110}ms;`}>
+      <g transform={`translate(${c.left[0].toFixed(1)} ${c.left[1].toFixed(1)}) skewY(30)`}>
+        <rect class="face f-left" y={-c.h} width={c.w.toFixed(1)} height={c.h} />
+      </g>
+      <g transform={`translate(${c.right[0].toFixed(1)} ${c.right[1].toFixed(1)}) skewY(-30)`}>
+        <rect class="face f-right" y={-c.h} width={c.w.toFixed(1)} height={c.h} />
+      </g>
+      <g class="top">
+        <polygon class="f-top" points={c.top} />
+        <polygon class="play" points={c.play} />
+      </g>
+    </g>
+  ))}
+
+  {arcs.map((a) => (
+    <g class={`arc wk${a.j}`}>
+      <path d={a.d} />
+      <circle cx={a.end[0]} cy={a.end[1]} r="3.2" />
+    </g>
+  ))}
+
+  <g class="tag fade wk3">
+    <line x1={tagNew[0]} y1={tagNew[1]} x2={tagNew[0] - 40} y2={tagNew[1] + 84} />
+    <rect x={tagNew[0] - 112} y={tagNew[1] + 84} width="128" height="26" rx="13" />
+    <text x={tagNew[0] - 100} y={tagNew[1] + 101.5}>New this week</text>
+  </g>
+  <g class="tag fade wk3 is-blue">
+    <line x1={tagVer[0]} y1={tagVer[1]} x2={tagVer[0] - 10} y2={tagVer[1] + 92} />
+    <rect x={tagVer[0] - 76} y={tagVer[1] + 92} width="124" height="26" rx="13" />
+    <text x={tagVer[0] - 64} y={tagVer[1] + 109.5}>Winner, again</text>
+  </g>
+</svg>
+
+<style is:inline set:html={css}></style>
+
+<style>
+  .month { display: block; width: 100%; height: auto; overflow: visible; }
+  .face, .f-top { stroke-width: 2; stroke-linejoin: round; }
+  .f-left { fill: #dcd8ce; stroke: #dcd8ce; }
+  .f-right { fill: #cfcabf; stroke: #cfcabf; }
+  .f-top { fill: #fbfaf7; stroke: #e4e0d6; }
+  .play { fill: rgba(11, 13, 18, 0.28); }
+
+  .is-episode .f-left { fill: #1d2330; stroke: #1d2330; }
+  .is-episode .f-right { fill: #141925; stroke: #141925; }
+  .is-episode .f-top { fill: #0b0d12; stroke: #2a3142; }
+  .is-episode .play { fill: #fff; }
+
+  .is-version .f-left { fill: #a9bdf0; stroke: #a9bdf0; }
+  .is-version .f-right { fill: #95acea; stroke: #95acea; }
+  .is-version .f-top { fill: #d5dffa; stroke: #c3d1f7; }
+  .is-version .play { fill: #5481e8; }
+
+  .is-winner .f-left { fill: #416cd4; stroke: #416cd4; }
+  .is-winner .f-right { fill: #345bbb; stroke: #345bbb; }
+  .is-winner .f-top { fill: #5481e8; stroke: #6b93ee; }
+  .is-winner .play { fill: #fff; }
+
+  /* Resting state is the finished month, so reduced motion shows it whole. */
+  .top { transform: translateY(calc(var(--h) * -1px)); }
+
+  .arc path { fill: none; stroke: #5481e8; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+  .arc circle { fill: #5481e8; }
+  .week-label { fill: #5c6270; font-size: 13px; font-weight: 600; }
+
+  .tag rect { fill: #0b0d12; }
+  .tag.is-blue rect { fill: #5481e8; }
+  .tag text { fill: #fff; font-size: 14px; font-weight: 600; }
+  .tag line { stroke: rgba(11, 13, 18, 0.35); stroke-width: 1.2; stroke-dasharray: 2 3; }
+</style>

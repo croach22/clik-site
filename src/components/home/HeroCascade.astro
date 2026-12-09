@@ -1,0 +1,236 @@
+---
+// Hero picture: one podcast episode becomes 5 clips, then 25 posts. Views come
+// in, winners turn blue and drop into the winner pool, where each is remade.
+// Resting CSS is the finished picture; the loop plays only when motion is allowed.
+const SH = 0.22;
+const K = 0.6;
+const M = `matrix(1 0 ${SH} ${K} 0 0)`;
+const ANG = (Math.atan2(K, SH) * 180) / Math.PI;
+const at = (u: number, v: number, z = 0) => [u + SH * v, K * v - z];
+const n1 = (n: number) => n.toFixed(1);
+const px = (q: number[]) => `translate(${n1(q[0])}px, ${n1(q[1])}px)`;
+const T = (u: number, v: number, z = 0) => px(at(u, v, z));
+const INK = '#0b0d12';
+const BLUE = '#5481e8';
+const OX = 250;
+const OY = 50;
+
+const plate = (w: number, h: number, r: number, fill: string, extra = '') =>
+  `<rect transform="${M}" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`;
+const slab = (w: number, h: number, r: number, top: string, side: string, stroke: string, t: number) => {
+  let s = '';
+  for (let z = 0; z < t; z += 2) s += `<g transform="translate(0 ${-z})">${plate(w, h, r, side)}</g>`;
+  return s + `<g transform="translate(0 ${-t})">${plate(w, h, r, top, `stroke="${stroke}" stroke-width="1.5"`)}</g>`;
+};
+const on = (z: number, inner: string) => `<g transform="translate(0 ${-z}) ${M}">${inner}</g>`;
+const mover = (cls: string, from: string, to: string, inner: string) =>
+  `<g class="mv ${cls}" style="--from:${from}; --to:${to};">${inner}</g>`;
+
+// Level 1: the episode, with the five moments the clips are cut from.
+const EP_V = 40;
+const marks = [-88, -48, -6, 34, 76];
+const ticks = Array.from({ length: 36 }, (_, i) => {
+  const h = 4 + ((i * 7) % 11);
+  return `<rect x="${-104 + i * 5.9}" y="${-h / 2}" width="2.4" height="${h}" rx="1.2" fill="#cfcabf"/>`;
+}).join('');
+const epTag = at(86, EP_V - 30, 18);
+const episode =
+  slab(250, 64, 10, '#fbfaf7', '#cfcabf', '#e4e0d6', 7) +
+  on(
+    7,
+    `<rect x="-108" y="-13" width="216" height="26" rx="6" fill="#efede6"/>${ticks}` +
+      marks.map((u, k) => `<rect class="mark mk${k}" x="${u}" y="-13" width="26" height="26" rx="4" fill="${INK}" opacity=".85"/>`).join(''),
+  );
+
+// Level 2: five clips. Level 3: five versions of each, as pillars that grow with views.
+const CLIP_V = 165;
+const cols = [-172, -86, 0, 86, 172];
+const clipCard =
+  slab(74, 50, 7, '#fbfaf7', '#cfcabf', '#e4e0d6', 5) +
+  on(5, `<rect x="-30" y="-17" width="60" height="34" rx="4" fill="${INK}" opacity=".85"/><path d="M-6 -9L-6 9L9 0Z" fill="#fff"/>`);
+const clips = cols.map((u, k) => mover(`clip c${k}`, T(marks[k] + 13, EP_V, 8), T(u, CLIP_V), clipCard)).join('');
+
+const ROW_V = (r: number) => 270 + 100 * r;
+const winners = [
+  { c: 1, r: 1, h: 50, views: '48K' },
+  { c: 3, r: 2, h: 42, views: '31K' },
+  { c: 0, r: 3, h: 36, views: '22K' },
+];
+const low = [8, 14, 6, 18, 10, 12, 7, 16, 9, 20, 11, 5, 15, 8, 13, 6, 17, 10, 12, 9, 14, 7];
+const W = 36;
+const D = 84;
+const pillar = (h: number, win?: (typeof winners)[number]) => {
+  const a = at(-W / 2, -D / 2);
+  const f = at(-W / 2, D / 2);
+  const top = [at(-W / 2, -D / 2), at(W / 2, -D / 2), at(W / 2, D / 2), at(-W / 2, D / 2)].map((q) => q.map(n1).join(',')).join(' ');
+  const faces = (cl: string, left: string, front: string) =>
+    `<g transform="translate(${n1(a[0])} ${n1(a[1])}) skewY(${ANG.toFixed(2)})"><rect class="face" x="0" y="${-h}" width="${n1(SH * D)}" height="${h}" fill="${left}" stroke="${left}"/></g>` +
+    `<rect class="face" x="${n1(f[0])}" y="${n1(f[1] - h)}" width="${W}" height="${h}" fill="${front}" stroke="${front}"/>`;
+  const play = (fill: string, cl = '') => `<path class="${cl}" transform="${M}" d="M-6 -11L-6 11L9 0Z" fill="${fill}"/>`;
+  return (
+    `<g class="pil ${win ? 'is-win' : ''}" style="--h:${h};">` +
+    faces('', '#dcd8ce', '#cfcabf') +
+    (win ? `<g class="bl">${faces('bl', '#416cd4', '#345bbb')}</g>` : '') +
+    `<g class="top"><polygon points="${top}" fill="#fbfaf7" stroke="#e4e0d6" stroke-width="1.5" stroke-linejoin="round"/>${play('rgba(11,13,18,.25)')}` +
+    (win
+      ? `<polygon class="bl" points="${top}" fill="${BLUE}" stroke="#6b93ee" stroke-width="1.5" stroke-linejoin="round"/>${play('#fff', 'bl')}` +
+        `<g class="views"><rect x="-23" y="-42" width="46" height="19" rx="9.5" fill="#fff" stroke="#c3d1f7"/><text x="0" y="-28.500" text-anchor="middle" font-size="11" font-weight="700" fill="#345bbb">${win.views}</text></g>`
+      : '') +
+    `</g></g>`
+  );
+};
+let li = 0;
+const reels = [0, 1, 2, 3, 4]
+  .flatMap((r) => cols.map((u, c) => ({ u, c, r })))
+  .map(({ u, c, r }) => {
+    const win = winners.find((w) => w.c === c && w.r === r);
+    return mover(`reel r${r}`, T(u, CLIP_V, 5), T(u, ROW_V(r)), pillar(win ? win.h : low[li++ % low.length], win));
+  })
+  .join('');
+
+// Level 4: the winner pool. Each winner lands, then fans out into new versions.
+const POOL_V = 800;
+const slots = [-110, 10, 130];
+const blueCard = slab(W, D, 5, BLUE, '#345bbb', '#6b93ee', 5) + `<g transform="translate(0 -5)"><path transform="${M}" d="M-6 -11L-6 11L9 0Z" fill="#fff"/></g>`;
+const verCard = slab(W, D, 5, '#d5dffa', '#95acea', '#c3d1f7', 4) + `<g transform="translate(0 -4)"><path transform="${M}" d="M-6 -11L-6 11L9 0Z" fill="${BLUE}"/></g>`;
+const fans = slots
+  .map((u) => [3, 2, 1].map((i) => mover(`fan f${i}`, T(u, POOL_V), T(u + 17 * i, POOL_V - 9 * i), verCard)).join(''))
+  .join('');
+const flights = winners.map((w, j) => ({ from: at(cols[w.c], ROW_V(w.r), w.h), to: at(slots[j], POOL_V) }));
+const flyers = flights.map((f, j) => mover(`fly y${j}`, px(f.from), px(f.to), blueCard)).join('');
+
+const arcA = at(215, 770);
+const arcB = at(212, 300);
+const arcHead = [arcB, [arcB[0] + 6.7 + 3, arcB[1] + 6 - 3.3], [arcB[0] + 6.7 - 3, arcB[1] + 6 + 3.3]].map((q) => q.map(n1).join(',')).join(' ');
+const labels = [
+  { cls: 'l0', x: at(-125, EP_V)[0] - 14, y: at(0, EP_V)[1] + 5, text: '1 episode', sub: '' },
+  { cls: 'l1', x: at(-209, CLIP_V)[0] - 14, y: at(0, CLIP_V)[1] + 5, text: '5 clips', sub: '' },
+  { cls: 'l2', x: at(-190, ROW_V(0))[0] - 14, y: at(0, ROW_V(0))[1] + 2, text: '25 posts', sub: '5 versions of each' },
+  { cls: 'l3', x: at(-170, POOL_V)[0] - 14, y: at(0, POOL_V)[1] - 2, text: 'Winner pool', sub: 'Remade and posted again' },
+];
+
+// Empty state: the episode, every slot the loop will fill and the labels, drawn
+// faintly and never animated, so the picture is never blank between loops.
+const slot = (u: number, v: number, w: number, h: number, r: number) =>
+  `<g transform="translate(${n1(at(u, v)[0])} ${n1(at(u, v)[1])})">${plate(w, h, r, 'rgba(11,13,18,.03)', 'stroke="rgba(11,13,18,.16)" stroke-width="1.2" stroke-dasharray="4 4"')}</g>`;
+const ghost =
+  `<g transform="translate(${n1(at(0, EP_V)[0])} ${n1(at(0, EP_V)[1])})">${slab(250, 64, 10, '#fbfaf7', '#cfcabf', '#e4e0d6', 7)}${on(7, `<rect x="-108" y="-13" width="216" height="26" rx="6" fill="#efede6"/>${ticks}`)}</g>` +
+  cols.map((u) => slot(u, CLIP_V, 74, 50, 7)).join('') +
+  [0, 1, 2, 3, 4].flatMap((r) => cols.map((u) => slot(u, ROW_V(r), W, D, 5))).join('') +
+  slot(20, POOL_V, 380, 130, 16);
+
+// The loop, in seconds. Everything fades together at the end and starts over.
+const P = 18;
+const pc = (t: number) => `${((t / P) * 100).toFixed(2)}%`;
+const fade = (name: string, t0: number, t1: number) => `@keyframes ${name} { 0%, ${pc(t0)} { opacity: 0; } ${pc(t1)}, 100% { opacity: 1; } }`;
+const slide = (name: string, t0: number, dur: number) =>
+  `@keyframes ${name} { 0%, ${pc(t0)} { transform: var(--from); opacity: 0; } ${pc(t0 + dur * 0.25)} { opacity: 1; } ${pc(t0 + dur)}, 100% { transform: var(--to); opacity: 1; } }`;
+const run = (sel: string, name: string, ease = 'linear') => `  .cas ${sel} { animation: ${name} ${P}s ${ease} infinite; }`;
+const G0 = 6.8;
+const kf = [
+  `@keyframes cas-root { 0%, ${pc(17)} { opacity: 1; } ${pc(17.6)}, 100% { opacity: 0; } }`,
+  `@keyframes cas-ep { 0%, ${pc(0.3)} { opacity: 0; transform: translateY(-24px); } ${pc(1)}, 100% { opacity: 1; transform: none; } }`,
+  ...marks.map((_, k) => fade(`cas-mk${k}`, 1.2 + 0.2 * k, 1.4 + 0.2 * k)),
+  ...cols.map((_, k) => slide(`cas-c${k}`, 2.4 + 0.12 * k, 0.8)),
+  ...[0, 1, 2, 3, 4].map((r) => slide(`cas-r${r}`, 3.8 + 0.25 * r, 0.9)),
+  `@keyframes cas-face { 0%, ${pc(G0)} { transform: scaleY(calc(3 / var(--h))); } ${pc(G0 + 1.8)}, 100% { transform: scaleY(1); } }`,
+  `@keyframes cas-top { 0%, ${pc(G0)} { transform: translateY(-3px); } ${pc(G0 + 1.8)}, 100% { transform: translateY(calc(var(--h) * -1px)); } }`,
+  `@keyframes cas-wface { 0%, ${pc(G0)} { transform: scaleY(calc(3 / var(--h))); } ${pc(G0 + 1.8)} { transform: scaleY(0.3); } ${pc(G0 + 2.7)}, 100% { transform: scaleY(1); } }`,
+  `@keyframes cas-wtop { 0%, ${pc(G0)} { transform: translateY(-3px); } ${pc(G0 + 1.8)} { transform: translateY(calc(var(--h) * -0.3px)); } ${pc(G0 + 2.7)}, 100% { transform: translateY(calc(var(--h) * -1px)); } }`,
+  fade('cas-blue', 9.3, 9.9),
+  fade('cas-views', 9.8, 10.2),
+  fade('cas-pool', 10.4, 10.9),
+  ...flights.map((f, j) => {
+    const t0 = 11 + 0.3 * j;
+    const mid = [(f.from[0] + f.to[0]) / 2, (f.from[1] + f.to[1]) / 2 - 40];
+    return `@keyframes cas-y${j} { 0%, ${pc(t0)} { transform: ${px(f.from)}; opacity: 0; } ${pc(t0 + 0.15)} { transform: ${px(f.from)}; opacity: 1; } ${pc(t0 + 0.6)} { transform: ${px(mid)}; } ${pc(t0 + 1.05)}, 100% { transform: ${px(f.to)}; opacity: 1; } }`;
+  }),
+  ...[1, 2, 3].map((i) => slide(`cas-f${i}`, 12.5 + 0.28 * i, 0.5)),
+  fade('cas-arc', 14.2, 14.8),
+  fade('cas-l0', 0.8, 1.2),
+  fade('cas-l1', 3, 3.4),
+  fade('cas-l2', 5.4, 5.8),
+  fade('cas-l3', 10.6, 11),
+].join('\n');
+const css = `
+.cas .mv { transform: var(--to); }
+.cas .face { transform-box: fill-box; transform-origin: 50% 100%; stroke-width: 1.5; stroke-linejoin: round; }
+.cas .top { transform: translateY(calc(var(--h) * -1px)); }
+${kf}
+@media (prefers-reduced-motion: no-preference) {
+${[
+  run('.all', 'cas-root'),
+  run('.ep', 'cas-ep', 'ease-out'),
+  ...marks.map((_, k) => run(`.mk${k}`, `cas-mk${k}`)),
+  ...cols.map((_, k) => run(`.c${k}`, `cas-c${k}`, 'ease-in-out')),
+  ...[0, 1, 2, 3, 4].map((r) => run(`.r${r}`, `cas-r${r}`, 'ease-in-out')),
+  run('.pil:not(.is-win) .face', 'cas-face', 'ease-out'),
+  run('.pil:not(.is-win) .top', 'cas-top', 'ease-out'),
+  run('.is-win .face', 'cas-wface', 'ease-in-out'),
+  run('.is-win .top', 'cas-wtop', 'ease-in-out'),
+  run('.bl', 'cas-blue'),
+  run('.views', 'cas-views'),
+  run('.pool', 'cas-pool'),
+  ...flights.map((_, j) => run(`.y${j}`, `cas-y${j}`, 'ease-in-out')),
+  ...[1, 2, 3].map((i) => run(`.f${i}`, `cas-f${i}`, 'ease-out')),
+  run('.arc', 'cas-arc'),
+  ...labels.map((l) => run(`.${l.cls}`, `cas-${l.cls}`)),
+].join('\n')}
+}`;
+---
+
+<svg class="cas" viewBox="0 0 660 610" role="img" aria-label="One podcast episode is cut into 5 clips. Each clip gets 5 versions, making 25 posts. The posts with the most views go into a winner pool, where they are remade into new versions and posted again.">
+  <g class="ghost" transform={`translate(${OX} ${OY})`}>
+    <Fragment set:html={ghost} />
+    {labels.map((l) => (
+      <g class="label">
+        <text class="big" x={l.x} y={l.y} text-anchor="end">{l.text}</text>
+        {l.sub && <text class="sub" x={l.x} y={l.y + 17} text-anchor="end">{l.sub}</text>}
+      </g>
+    ))}
+  </g>
+  <g class="all" transform={`translate(${OX} ${OY})`}>
+    <g transform={`translate(${n1(at(0, EP_V)[0])} ${n1(at(0, EP_V)[1])})`}>
+      <g class="ep">
+        <Fragment set:html={episode} />
+        <rect x={epTag[0] - 34} y={epTag[1] - 22} width="68" height="22" rx="11" fill={INK} />
+        <text x={epTag[0]} y={epTag[1] - 7} text-anchor="middle" font-size="12" font-weight="600" fill="#fff">Podcast</text>
+      </g>
+    </g>
+
+    <g set:html={clips} />
+    <g set:html={reels} />
+
+    <g class="pool" transform={`translate(${n1(at(20, POOL_V)[0])} ${n1(at(20, POOL_V)[1])})`} set:html={slab(380, 130, 16, '#efede6', '#dcd8ce', '#e4e0d6', 4)} />
+    <g set:html={fans} />
+    <g class="arc">
+      <path d={`M${n1(arcA[0])} ${n1(arcA[1])}Q400 290 ${n1(arcB[0])} ${n1(arcB[1])}`} />
+      <polygon points={arcHead} />
+    </g>
+    <g set:html={flyers} />
+
+    {labels.map((l) => (
+      <g class={`label ${l.cls}`}>
+        <text class="big" x={l.x} y={l.y} text-anchor="end">{l.text}</text>
+        {l.sub && <text class="sub" x={l.x} y={l.y + 17} text-anchor="end">{l.sub}</text>}
+      </g>
+    ))}
+  </g>
+</svg>
+
+<style is:inline set:html={css}></style>
+
+<style>
+  .cas { display: block; width: 100%; height: auto; overflow: visible; }
+  .arc path { fill: none; stroke: #5481e8; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+  .arc polygon { fill: #5481e8; }
+  .label .big { fill: #0b0d12; font-size: 16px; font-weight: 700; }
+  .ghost .label { opacity: 0.38; }
+  .label .sub { fill: #5c6270; font-size: 12px; font-weight: 500; }
+
+  /* The whole picture stays on phones, so its words are drawn larger to survive the scale. */
+  @media (max-width: 1023px) {
+    .label .big { font-size: 24px; }
+    .label .sub { font-size: 18px; }
+  }
+</style>

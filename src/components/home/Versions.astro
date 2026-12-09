@@ -1,0 +1,365 @@
+---
+// "How one video becomes five": three looping pictures (podcast, street interviews,
+// trending B-roll) of agents turning source footage into five versions, then the
+// views picking a winner. Resting CSS is the finished picture; loops play only when
+// motion is allowed. View meters are shapes, they claim no figures.
+const T = 16; // timeline units the beats are written in
+const DUR = 12.5; // real loop length in seconds
+const BLUE = '#5481e8';
+const INK = '#0b0d12';
+const GAP = 8, BAR_X = 122, BAR_Y = 120, BAR_H = 56, SEAM = 3;
+const RW = 112, RH = 200, RY = 292;
+const cxs = [180, 340, 500, 660, 820];
+const TR = 13.5, OUT = 15.4;
+const HOME: [number, number] = [930, 236];
+const LEN = { lift: 2.4, pick: 2.3, cut: 2.8, headline: 2.1 };
+
+type Cut = { seg: number; o: number; c: number };
+type Act =
+  | { kind: 'lift'; name: string; say: string; seg: number }
+  | { kind: 'pick'; name: string; say: string; segs: number[] }
+  | { kind: 'cut'; name: string; say: string; cuts: Cut[] }
+  | { kind: 'headline'; name: string; say: string; from: string; to: string };
+interface Scene {
+  id: string;
+  tab: string;
+  aria: string;
+  widths: number[];
+  labels?: (string | undefined)[]; // text drawn inside a segment
+  spans?: { from: number; label: string }[]; // captions above runs of segments
+  audio?: string; // a fixed audio strip above the segments, with this caption
+  acts: Act[]; // in play order; act i fills reel i
+  meters: number[];
+  win: number;
+}
+
+const scenes: Scene[] = [
+  {
+    id: 'pod',
+    tab: 'Podcast',
+    aria: 'Agents work on one podcast clip. Three strong lines are each moved to the front to make three hook lift versions. Unneeded context is trimmed out of the middle of several parts to make a narrative compression version. The headline is rewritten to make a fifth. The five versions post, and the one with the most views is marked as the winner.',
+    widths: [90, 110, 60, 90, 60, 120, 60, 110],
+    acts: [
+      { kind: 'lift', name: 'Hook lift 1', say: 'This line opens it', seg: 2 },
+      { kind: 'lift', name: 'Hook lift 2', say: 'Or this one', seg: 4 },
+      { kind: 'lift', name: 'Hook lift 3', say: 'Or this one', seg: 6 },
+      { kind: 'cut', name: 'Narrative compression', say: 'This part drags', cuts: [{ seg: 1, o: 62, c: 24 }, { seg: 3, o: 26, c: 22 }, { seg: 5, o: 70, c: 26 }] },
+      { kind: 'headline', name: 'New headline', say: 'Try a new headline', from: 'Is AI a bubble?', to: "Where's the real demand?" },
+    ],
+    meters: [0.35, 1, 0.5, 0.28, 0.62],
+    win: 1,
+  },
+  {
+    id: 'street',
+    tab: 'Street interviews',
+    aria: 'Agents work on three street interviews. Two strong answers are each moved to the front to make two hook lift versions. Answers from all three interviews are combined to make two combination versions. Unneeded context is trimmed out to make a narrative compression version. The five versions post, and the one with the most views is marked as the winner.',
+    widths: [46, 112, 78, 46, 120, 70, 46, 100, 92],
+    labels: ['Q', , , 'Q', , , 'Q', , ,],
+    spans: [{ from: 0, label: 'Interview 1' }, { from: 3, label: 'Interview 2' }, { from: 6, label: 'Interview 3' }],
+    acts: [
+      { kind: 'lift', name: 'Hook lift 1', say: 'This answer opens it', seg: 4 },
+      { kind: 'lift', name: 'Hook lift 2', say: 'Or this one', seg: 8 },
+      { kind: 'pick', name: 'Combination 1', say: 'Combine these answers', segs: [2, 5, 7] },
+      { kind: 'pick', name: 'Combination 2', say: 'Try another order', segs: [7, 1, 5] },
+      { kind: 'cut', name: 'Narrative compression', say: 'This part drags', cuts: [{ seg: 1, o: 60, c: 26 }, { seg: 5, o: 24, c: 22 }] },
+    ],
+    meters: [0.45, 0.3, 0.55, 1, 0.38],
+    win: 3,
+  },
+  {
+    id: 'trend',
+    tab: 'Trending B-roll',
+    aria: 'Agents work on one set of selected shots and one trend. The trend audio and text stay the same. Five times over, a different group of shots is chosen and put in a different order to make five remixes. The five versions post, and the one with the most views is marked as the winner.',
+    widths: [76, 76, 76, 76, 76, 76, 76, 76, 76],
+    labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+    audio: 'Trend audio and text stay the same',
+    acts: [
+      { kind: 'pick', name: 'Remix 1', say: 'Open on this shot', segs: [3, 0, 6] },
+      { kind: 'pick', name: 'Remix 2', say: 'Try a new opener', segs: [7, 2, 4] },
+      { kind: 'pick', name: 'Remix 3', say: 'Swap the order', segs: [1, 8, 3] },
+      { kind: 'pick', name: 'Remix 4', say: 'Different shots', segs: [5, 6, 0] },
+      { kind: 'pick', name: 'Remix 5', say: 'One more', segs: [8, 4, 2] },
+    ],
+    meters: [0.4, 0.3, 1, 0.55, 0.25],
+    win: 2,
+  },
+];
+
+const pct = (t: number) => `${((t / T) * 100).toFixed(2)}%`;
+const kf = (name: string, stops: [number, string][]) =>
+  `@keyframes ${name} {\n${stops.map(([t, d]) => `  ${pct(t)} { ${d} }`).join('\n')}\n}`;
+const tr = (x: number, y: number) => `transform: translate(${x}px, ${y}px);`;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+function build(s: Scene) {
+  const p = `ver-${s.id}`;
+  const frames: string[] = [];
+  const runs: string[] = [];
+  const anim = (cls: string, stops: [number, string][]) => {
+    frames.push(kf(`${p}-${cls}`, stops));
+    runs.push(`.${p} .${cls} { animation: ${p}-${cls} ${DUR}s ease-in-out infinite; }`);
+  };
+  const pop = (cls: string, t: number) =>
+    anim(cls, [[0, 'opacity: 0; transform: scale(.86);'], [t, 'opacity: 0; transform: scale(.86);'], [t + 0.35, 'opacity: 1; transform: scale(1);'], [T, 'opacity: 1; transform: scale(1);']]);
+  const visit = (cls: string, t: number, x: number, y: number, stay: number) =>
+    anim(cls, [[0, `${tr(...HOME)} opacity: 0;`], [t, `${tr(...HOME)} opacity: 0;`], [t + 0.5, `${tr(x, y)} opacity: 1;`], [t + stay, `${tr(x, y)} opacity: 1;`], [t + stay + 0.5, `${tr(...HOME)} opacity: 0;`], [T, `${tr(...HOME)} opacity: 0;`]]);
+
+  const { widths } = s;
+  const xs = widths.map((_, i) => BAR_X + widths.slice(0, i).reduce((a, w) => a + w + GAP, 0));
+  const barW = xs[xs.length - 1] + widths[widths.length - 1] - BAR_X;
+  const FRONT_X = BAR_X - 60 - GAP;
+  const starts = s.acts.map((_, i) => 1.2 + s.acts.slice(0, i).reduce((a, x) => a + LEN[x.kind], 0));
+  const cutAct = s.acts.find((a) => a.kind === 'cut');
+  const CUTS = cutAct && cutAct.kind === 'cut' ? cutAct.cuts : [];
+  const drop = CUTS.map((c) => c.c + SEAM); // how far everything to the right closes up
+  const shiftTo = (j: number) => -drop.slice(0, j).reduce((a, d) => a + d, 0);
+  const cutOf = (i: number) => CUTS.findIndex((c) => c.seg === i);
+  const group = (i: number) => CUTS.filter((c) => c.seg < i).length; // cuts to the left of segment i
+  const liftOf = (i: number) => s.acts.findIndex((a) => a.kind === 'lift' && a.seg === i);
+
+  anim('all', [[0, 'opacity: 0;'], [0.6, 'opacity: 1;'], [OUT, 'opacity: 1;'], [OUT + 0.5, 'opacity: 0;'], [T, 'opacity: 0;']]);
+
+  let top = '';
+  let overlays = '';
+  s.acts.forEach((a, i) => {
+    const t = starts[i];
+    if (a.kind === 'lift') {
+      const from = tr(xs[a.seg], BAR_Y), front = tr(FRONT_X, BAR_Y), slot = tr(cxs[i] - 30, RY + 12);
+      anim(`ln${i}`, [[0, 'fill: rgba(11,13,18,.16);'], [t + 0.6, 'fill: rgba(11,13,18,.16);'], [t + 0.8, `fill: ${BLUE};`], [t + 1.3, 'fill: rgba(84,129,232,.32);'], [T, 'fill: rgba(84,129,232,.32);']]);
+      anim(`fl${i}`, [[0, `${from} opacity: 0;`], [t + 0.75, `${from} opacity: 0;`], [t + 0.8, `${from} opacity: 1;`], [t + 1.3, `${front} opacity: 1;`], [t + 1.7, `${front} opacity: 1;`], [t + 2.3, `${slot} opacity: 1;`], [t + 2.5, `${slot} opacity: 0;`], [T, `${slot} opacity: 0;`]]);
+      overlays += `<rect class="fly fl${i}" width="60" height="${BAR_H}" rx="10" fill="${BLUE}" />`;
+      pop(`r${i}`, t + 2.2);
+      visit(`c${i}`, t, xs[a.seg] + 34, BAR_Y + 40, 1.6);
+    }
+    if (a.kind === 'pick') {
+      a.segs.forEach((seg, n) => {
+        const on = t + 0.45 + n * 0.22;
+        const from = tr(xs[seg] + widths[seg] / 2 - 44, BAR_Y + 8), slot = tr(cxs[i] - 44, RY + 38 + n * 46);
+        anim(`ph${i}_${n}`, [[0, 'opacity: 0;'], [on, 'opacity: 0;'], [on + 0.15, 'opacity: 1;'], [t + 1.25, 'opacity: 1;'], [t + 1.5, 'opacity: 0;'], [T, 'opacity: 0;']]);
+        anim(`pf${i}_${n}`, [[0, `${from} opacity: 0;`], [t + 1.15, `${from} opacity: 0;`], [t + 1.25, `${from} opacity: 1;`], [t + 1.9, `${slot} opacity: 1;`], [t + 2.1, `${slot} opacity: 0;`], [T, `${slot} opacity: 0;`]]);
+        overlays += `<rect class="fly ph${i}_${n}" x="${xs[seg]}" y="${BAR_Y}" width="${widths[seg]}" height="${BAR_H}" rx="10" fill="${BLUE}" />`;
+        overlays += `<rect class="fly pf${i}_${n}" width="88" height="40" rx="8" fill="${BLUE}" />`;
+      });
+      pop(`r${i}`, t + 1.85);
+      visit(`c${i}`, t, xs[a.segs[0]] + 24, BAR_Y + 40, 1.3);
+    }
+    if (a.kind === 'cut') {
+      const cutAt = (k: number) => t + 0.6 + k * 0.55;
+      const last = CUTS.length - 1;
+      anim(`c${i}`, [
+        [0, `${tr(...HOME)} opacity: 0;`], [t, `${tr(...HOME)} opacity: 0;`],
+        ...CUTS.map((c, k): [number, string] => [cutAt(k) - 0.1, `${tr(xs[c.seg] + c.o + c.c / 2 + shiftTo(k), BAR_Y + 40)} opacity: 1;`]),
+        [cutAt(last) + 0.9, `${tr(xs[CUTS[last].seg] + CUTS[last].o + shiftTo(last), BAR_Y + 40)} opacity: 1;`],
+        [cutAt(last) + 1.4, `${tr(...HOME)} opacity: 0;`], [T, `${tr(...HOME)} opacity: 0;`],
+      ]);
+      CUTS.forEach((_, k) => {
+        const c = cutAt(k);
+        anim(`wh${k}`, [[0, 'opacity: 1;'], [c, 'opacity: 1;'], [c + 0.02, 'opacity: 0;'], [T, 'opacity: 0;']]);
+        anim(`pc${k}`, [[0, 'opacity: 0;'], [c, 'opacity: 0;'], [c + 0.02, 'opacity: 1;'], [T, 'opacity: 1;']]);
+        anim(`sl${k}`, [[0, 'opacity: 0; fill-opacity: 1; stroke-opacity: 0;'], [c, 'opacity: 0; fill-opacity: 1; stroke-opacity: 0;'], [c + 0.02, 'opacity: 1; fill-opacity: 1; stroke-opacity: 0;'], [c + 0.25, 'opacity: 1; fill-opacity: 0; stroke-opacity: 1;'], [c + 0.5, 'opacity: 1; fill-opacity: 0; stroke-opacity: 1;'], [c + 0.7, 'opacity: 0; fill-opacity: 0; stroke-opacity: 1;'], [T, 'opacity: 0; fill-opacity: 0; stroke-opacity: 1;']]);
+      });
+      CUTS.forEach((_, jj) => {
+        const j = jj + 1;
+        const stops: [number, string][] = [[0, tr(0, 0)]];
+        for (let k = 0; k < j; k++) stops.push([cutAt(k) + 0.5, tr(shiftTo(k), 0)], [cutAt(k) + 0.8, tr(shiftTo(k + 1), 0)]);
+        stops.push([T, tr(shiftTo(j), 0)]);
+        anim(`g${j}`, stops);
+      });
+      pop(`r${i}`, cutAt(last) + 0.9);
+    }
+    if (a.kind === 'headline') {
+      anim('pill', [[0, 'fill: #fff;'], [t + 0.7, 'fill: #fff;'], [t + 0.9, `fill: ${BLUE};`], [T, `fill: ${BLUE};`]]);
+      anim('told', [[0, 'opacity: 1;'], [t + 0.7, 'opacity: 1;'], [t + 0.9, 'opacity: 0;'], [T, 'opacity: 0;']]);
+      anim('tnew', [[0, 'opacity: 0;'], [t + 0.8, 'opacity: 0;'], [t + 1.1, 'opacity: 1;'], [T, 'opacity: 1;']]);
+      pop(`r${i}`, t + 1.4);
+      visit(`c${i}`, t, BAR_X + 150, 86, 1.7);
+      top += `<rect class="pill" x="${BAR_X}" y="56" width="236" height="40" rx="10" />
+        <text class="t told" x="${BAR_X + 118}" y="82" text-anchor="middle">${esc(a.from)}</text>
+        <text class="t tnew" x="${BAR_X + 118}" y="82" text-anchor="middle" fill="#fff">${esc(a.to)}</text>`;
+    }
+  });
+  s.meters.forEach((m, i) => anim(`m${i}`, [[0, 'transform: scaleX(0);'], [TR, 'transform: scaleX(0);'], [TR + 0.9, `transform: scaleX(${m});`], [T, `transform: scaleX(${m});`]]));
+  anim('win', [[0, 'opacity: 0;'], [TR + 1.1, 'opacity: 0;'], [TR + 1.4, 'opacity: 1;'], [T, 'opacity: 1;']]);
+  anim('lift', [[0, tr(0, 0)], [TR + 1.0, tr(0, 0)], [TR + 1.5, tr(0, -12)], [T, tr(0, -12)]]);
+
+  if (s.audio) {
+    const ticks = Array.from({ length: 34 }, (_, k) => {
+      const h = 6 + ((k * 7) % 5) * 5;
+      return `<rect x="${BAR_X + 330 + k * 12}" y="${76 - h / 2}" width="5" height="${h}" rx="2.5" fill="rgba(11,13,18,.28)" />`;
+    }).join('');
+    top += `<rect class="plate" x="${BAR_X}" y="56" width="${barW}" height="40" rx="10" fill="#fff" />
+      <text class="t" x="${BAR_X + 16}" y="82">${esc(s.audio)}</text>${ticks}`;
+  }
+  (s.spans || []).forEach((sp) => {
+    top += `<text class="cap" x="${xs[sp.from]}" y="104">${esc(sp.label)}</text>`;
+  });
+
+  // Segments sit in one group per cut to their left, so each group can close up on its own.
+  let bar = '';
+  for (let j = 0; j <= CUTS.length; j++) {
+    bar += `<g class="g${j}" style="transform: translate(${shiftTo(j)}px, 0);">`;
+    xs.forEach((x, i) => {
+      const k = cutOf(i);
+      const c = CUTS[k];
+      const ln = liftOf(i) >= 0 ? ` ln ln${liftOf(i)}` : '';
+      if (k < 0 && group(i) === j) {
+        bar += `<rect class="seg${ln}" x="${x}" y="${BAR_Y}" width="${widths[i]}" height="${BAR_H}" rx="10" />`;
+        const lab = s.labels?.[i];
+        if (lab) bar += `<text class="lab" x="${x + widths[i] / 2}" y="${BAR_Y + BAR_H / 2 + 6}" text-anchor="middle">${esc(lab)}</text>`;
+      }
+      if (k >= 0 && k === j) {
+        bar += `<rect class="seg wh wh${k}" x="${x}" y="${BAR_Y}" width="${widths[i]}" height="${BAR_H}" rx="10" />
+          <rect class="seg pc pc${k}" x="${x}" y="${BAR_Y}" width="${c.o - SEAM}" height="${BAR_H}" rx="8" />
+          <rect class="sl sl${k}" x="${x + c.o}" y="${BAR_Y}" width="${c.c}" height="${BAR_H}" rx="6" />`;
+      }
+      if (k >= 0 && k + 1 === j) {
+        bar += `<rect class="seg pc pc${k}" x="${x + c.o + c.c + SEAM}" y="${BAR_Y}" width="${widths[i] - c.o - c.c - SEAM}" height="${BAR_H}" rx="8" />`;
+      }
+    });
+    bar += '</g>';
+  }
+
+  const dim = 'rgba(255,255,255,.18)';
+  const inside = (a: Act) => {
+    const lines = [0, 1, 2, 3, 4, 5, 6].map((r) => {
+      const w = (RW - 24) * (r % 3 === 2 ? 0.62 : 1);
+      const y = 60 + r * 18;
+      return a.kind === 'cut' && r % 2 === 1
+        ? `<rect x="12" y="${y}" width="${w * 0.42}" height="10" rx="5" fill="${dim}" />
+           <rect x="${12 + w * 0.42 + 3}" y="${y}" width="${w * 0.2}" height="10" rx="4" fill="none" stroke="rgba(255,255,255,.45)" stroke-dasharray="3 3" />
+           <rect x="${12 + w * 0.62 + 6}" y="${y}" width="${w * 0.38 - 6}" height="10" rx="5" fill="${dim}" />`
+        : `<rect x="12" y="${y}" width="${w}" height="10" rx="5" fill="${dim}" />`;
+    }).join('');
+    if (a.kind === 'lift') return `<rect x="12" y="12" width="${RW - 24}" height="34" rx="8" fill="${BLUE}" />${lines}`;
+    if (a.kind === 'headline') return `<rect x="12" y="14" width="${RW - 24}" height="22" rx="7" fill="${BLUE}" />${lines}`;
+    if (a.kind === 'cut') return lines;
+    const head = s.audio
+      ? `<rect x="24" y="16" width="${RW - 48}" height="10" rx="5" fill="rgba(255,255,255,.6)" />`
+      : `<rect x="12" y="16" width="${RW - 60}" height="10" rx="5" fill="${dim}" />`;
+    const foot = s.audio
+      ? Array.from({ length: 11 }, (_, k) => { const h = 4 + ((k * 7) % 4) * 3; return `<rect x="${14 + k * 8}" y="${184 - h / 2}" width="4" height="${h}" rx="2" fill="rgba(255,255,255,.45)" />`; }).join('')
+      : '';
+    const tiles = a.segs.map((seg, n) => {
+      const y = 38 + n * 46;
+      const lab = s.labels?.[seg];
+      return `<rect x="12" y="${y}" width="${RW - 24}" height="${s.audio ? 38 : 40}" rx="8" fill="${n === 0 ? BLUE : 'rgba(255,255,255,.2)'}" />${
+        lab && s.audio ? `<text class="lab" x="${RW / 2}" y="${y + 25}" text-anchor="middle" fill="#fff">${esc(lab)}</text>` : ''}`;
+    }).join('');
+    return head + tiles + foot;
+  };
+
+  const name = (n: string) => {
+    const cut = n.length > 14 ? n.indexOf(' ') : -1;
+    return cut < 0 ? n : `<tspan x="${RW / 2}">${esc(n.slice(0, cut))}</tspan><tspan class="l2" x="${RW / 2}" dy="1.2em">${esc(n.slice(cut + 1))}</tspan>`;
+  };
+  const tray = s.acts.map((a, i) => `<g transform="translate(${cxs[i] - RW / 2} ${RY})">
+      <rect width="${RW}" height="${RH}" rx="14" fill="rgba(11,13,18,.04)" stroke="rgba(11,13,18,.18)" stroke-width="1.5" stroke-dasharray="6 6" />
+      <g class="${i === s.win ? 'lift' : ''}">
+        ${i === s.win ? `<rect class="win" x="-7" y="-7" width="${RW + 14}" height="${RH + 14}" rx="20" fill="none" stroke="${BLUE}" stroke-width="3" />
+        <text class="win name" x="${RW / 2}" y="-18" text-anchor="middle" fill="${BLUE}">Most views</text>` : ''}
+        <g class="reel r${i}"><rect width="${RW}" height="${RH}" rx="14" fill="#14161b" />${inside(a)}<rect width="${RW}" height="${RH}" rx="14" fill="url(#${p}-sheen)" /></g>
+      </g>
+      <rect y="${RH + 16}" width="${RW}" height="8" rx="4" fill="rgba(11,13,18,.1)" />
+      <rect class="meter m${i}" y="${RH + 16}" width="${RW}" height="8" rx="4" fill="${i === s.win ? BLUE : 'rgba(11,13,18,.45)'}" style="transform: scaleX(${s.meters[i]});" />
+      <text class="name" x="${RW / 2}" y="${RH + 50}" text-anchor="middle" fill="${INK}">${name(a.name)}</text>
+    </g>`).join('');
+
+  const cursors = s.acts.map((a, i) => `<g class="cur c${i}"><g class="cur-in">
+      <path d="M0 0 L0 20 L6 15 L10 24 L14 22 L10 13 L18 13 Z" fill="${INK}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" />
+      <rect x="16" y="20" width="${a.say.length * 8.2 + 22}" height="30" rx="15" fill="${INK}" />
+      <text x="27" y="40" font-size="14" font-weight="600" fill="#fff">${esc(a.say)}</text>
+    </g></g>`).join('');
+
+  const svg = `<svg class="ver ${p}" viewBox="0 0 1000 590" role="img" aria-label="${esc(s.aria)}"><defs><linearGradient id="${p}-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16" /><stop offset=".5" stop-color="#fff" stop-opacity="0" /></linearGradient></defs><g class="all">
+    ${top}${bar}${overlays}${tray}
+    ${cursors}</g></svg>`;
+  const css = `${frames.join('\n')}\n@media (prefers-reduced-motion: no-preference) {\n${runs.join('\n')}\n}`;
+  return { svg, css };
+}
+
+const built = scenes.map((s) => ({ ...s, ...build(s) }));
+const css = built.map((b) => b.css).join('\n');
+---
+
+<section id="versions" class="sec">
+  <div class="wrap">
+    <p class="eyebrow">The Trial Reel Engine</p>
+    <h2 class="h2 mt-4">How one video becomes five<span class="dot">.</span></h2>
+    <p class="lede mt-6 max-w-[48ch]">Agents work through your footage and cut a version for every way it could play.</p>
+
+    <div class="ver-tabs mt-10" role="tablist" aria-label="Type of video">
+      {built.map((b, i) => (
+        <button type="button" role="tab" class="ver-tab" data-ver={b.id} aria-selected={i === 0 ? 'true' : 'false'}>{b.tab}</button>
+      ))}
+    </div>
+
+    <div class="panel mt-5" style="padding: clamp(12px, 3vw, 36px);">
+      {built.map((b, i) => (
+        <div class="ver-pane" data-ver={b.id} role="tabpanel" hidden={i > 0}>
+          <Fragment set:html={b.svg} />
+        </div>
+      ))}
+    </div>
+
+    <p class="mt-8 max-w-[58ch] text-[17px] leading-relaxed" style="color: var(--mute);">
+      Versions post as trial reels, which Instagram shows to people who don't follow you. Nothing repeats on your feed.
+    </p>
+  </div>
+</section>
+
+<style is:inline set:html={css}></style>
+
+<script>
+  // Shows one example at a time. Each loop hands over to the next when it ends,
+  // until the visitor picks a tab; a hidden pane restarts its loop when shown.
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.ver-tab')];
+  const panes = [...document.querySelectorAll<HTMLElement>('.ver-pane')];
+  let held = false;
+  const show = (id: string) => {
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.ver === id)));
+    panes.forEach((p) => (p.hidden = p.dataset.ver !== id));
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => { held = true; show(t.dataset.ver!); }));
+  panes.forEach((p, i) =>
+    p.querySelector('.all')?.addEventListener('animationiteration', (e) => {
+      if (!held && e.target === e.currentTarget) show(panes[(i + 1) % panes.length].dataset.ver!);
+    }),
+  );
+</script>
+
+<style is:global>
+  .ver-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ver-tab { border: 1px solid rgba(11, 13, 18, 0.15); border-radius: 999px; background: #fff; color: #0b0d12; padding: 9px 16px; font-size: 15px; font-weight: 600; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+  .ver-tab:hover { border-color: rgba(11, 13, 18, 0.4); }
+  .ver-tab[aria-selected='true'] { background: #5481e8; border-color: #5481e8; color: #fff; }
+
+  .ver { display: block; width: 100%; height: auto; }
+  .ver .seg { fill: rgba(11, 13, 18, 0.16); }
+  .ver .ln { fill: rgba(84, 129, 232, 0.32); }
+  .ver .pill { fill: #fff; }
+  .ver .t { font-size: 15px; font-weight: 700; }
+  .ver .cap { font-size: 13px; font-weight: 600; fill: rgba(11, 13, 18, 0.55); }
+  .ver .lab { font-size: 16px; font-weight: 700; fill: rgba(11, 13, 18, 0.5); }
+  .ver .reel .lab { fill: #fff; }
+  .ver .tnew { opacity: 0; }
+  .ver .name { font-size: 15px; font-weight: 600; }
+  .ver .fly, .ver .cur { opacity: 0; }
+  .ver .meter { transform-box: fill-box; transform-origin: 0 50%; }
+  .ver .wh { opacity: 0; }
+  .ver .sl { opacity: 0; fill: rgba(11, 13, 18, 0.16); stroke: rgba(11, 13, 18, 0.5); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .ver .reel { transform-box: fill-box; transform-origin: 50% 50%; filter: drop-shadow(0 12px 12px rgba(11, 13, 18, 0.28)); }
+  .ver .lift { transform: translateY(-12px); }
+  .ver .lift .reel { filter: drop-shadow(0 22px 18px rgba(84, 129, 232, 0.45)); }
+  .ver .seg, .ver .pill, .ver .plate { filter: drop-shadow(0 3px 0 rgba(11, 13, 18, 0.12)); }
+  .ver .fly { filter: drop-shadow(0 12px 10px rgba(84, 129, 232, 0.5)); }
+  /* Loops wait until their section is on screen, once the page script is running. */
+  .rv-on #versions:not(.in-view) .ver * { animation-play-state: paused !important; }
+
+  /* The whole picture stays on phones, so its words are drawn larger to survive the scale. */
+  @media (max-width: 767px) {
+    .ver .name { font-size: 21px; }
+    .ver .t { font-size: 17px; }
+    .ver .cap { font-size: 17px; }
+    .ver .cur-in { transform: scale(1.5); }
+  }
+</style>

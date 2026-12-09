@@ -1,32 +1,71 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HeroCream from '../components/HeroCream.astro';
-import LogoStripCream from '../components/LogoStripCream.astro';
-import SocialProofCream from '../components/SocialProofCream.astro';
-import FeaturesBento from '../components/FeaturesBento';
-import CaseVideoCream from '../components/CaseVideoCream.astro';
-import ComparisonCream from '../components/ComparisonCream.astro';
-import AutopilotCream from '../components/AutopilotCream.astro';
-import PricingCream from '../components/PricingCream.astro';
-import NotForCream from '../components/NotForCream.astro';
-import FaqCream from '../components/FaqCream.astro';
-import CTACream from '../components/CTACream.astro';
+import Hero from '../components/home/Hero.astro';
+import Logos from '../components/home/Logos.astro';
+import CaseStudy from '../components/home/CaseStudy.astro';
+import Versions from '../components/home/Versions.astro';
+import Approach from '../components/home/Approach.astro';
+import Offers from '../components/home/Offers.astro';
+import Fit from '../components/home/Fit.astro';
+import Faq from '../components/home/Faq.astro';
+import Close from '../components/home/Close.astro';
 ---
 
 <BaseLayout
-  title="Clik - On-Brand Content Workflows For Any Video Input"
-  description="Point Clik at a shoot, a podcast, or a folder of clips. It finds the videos, builds them on brand, and gets sharper every project."
-  theme="midnight"
+  title="Clik - Video agents that post for you, and learn what works"
+  description="Five on-brand clips a day from footage you already have. New episodes, old ones, even videos you have already posted."
+  theme="cream"
 >
-  <div data-section="hero"><HeroCream /></div>
-  <div data-section="logo-strip"><LogoStripCream /></div>
-  <div data-section="social-proof"><SocialProofCream /></div>
-  <div data-section="features"><FeaturesBento client:visible /></div>
-  <div data-section="case-video"><CaseVideoCream /></div>
-  <div data-section="comparison"><ComparisonCream /></div>
-  <div data-section="autopilot"><AutopilotCream /></div>
-  <div data-section="pricing"><PricingCream /></div>
-  <div data-section="who-for"><NotForCream /></div>
-  <div data-section="faq"><FaqCream /></div>
-  <div data-section="cta"><CTACream /></div>
+  <main class="home">
+    <div data-section="hero"><Hero /></div>
+    <Logos />
+    <CaseStudy />
+    <Versions />
+    <Approach />
+    <Offers />
+    <Fit />
+    <Faq />
+    <Close />
+  </main>
 </BaseLayout>
+
+<script>
+  // Scroll motion for the home page: blocks rise in as they arrive, a section gets
+  // .in-view while on screen (the loops and bars key off it), and [data-count]
+  // figures count up once. Skipped entirely when the visitor asks for less motion.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('rv-on');
+    const blocks = [...document.querySelectorAll<HTMLElement>('.home .sec .wrap > *')];
+    blocks.forEach((el) => {
+      el.classList.add('rv');
+      el.style.setProperty('--rv-d', `${Math.min([...el.parentElement!.children].indexOf(el), 5) * 70}ms`);
+    });
+    const rise = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); rise.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    blocks.forEach((el) => rise.observe(el));
+
+    const count = (el: HTMLElement) => {
+      const m = el.textContent!.trim().match(/^(\D*)([\d.,]+)(.*)$/);
+      if (!m) return;
+      const end = parseFloat(m[2].replace(/,/g, ''));
+      const dec = m[2].includes('.') ? m[2].split('.')[1].length : 0;
+      const t0 = performance.now();
+      const step = (now: number) => {
+        const k = Math.min((now - t0) / 1200, 1);
+        const v = end * (1 - Math.pow(1 - k, 3));
+        el.textContent = m[1] + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3];
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const seen = new IntersectionObserver((es) => es.forEach((e) => {
+      e.target.classList.toggle('in-view', e.isIntersecting);
+      if (e.isIntersecting && !(e.target as HTMLElement).dataset.counted) {
+        (e.target as HTMLElement).dataset.counted = '1';
+        e.target.querySelectorAll<HTMLElement>('[data-count]').forEach(count);
+      }
+    }), { rootMargin: '-25% 0px -25% 0px' });
+    document.querySelectorAll('.home .sec').forEach((el) => seen.observe(el));
+  }
+</script>

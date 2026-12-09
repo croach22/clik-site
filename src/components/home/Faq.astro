@@ -1,0 +1,35 @@
+---
+// FAQ for the reach pitch, with FAQPage JSON-LD built from the same list.
+// Native <details>, so there is no island to hydrate.
+const faqs = [
+  { q: 'What is a trial reel?', a: "An Instagram feature that shows a reel to people who don't follow you. It stays off your profile unless you choose to share it there, which is why several versions of one clip can run without repeating on your feed." },
+  { q: 'Do I have to record anything new?', a: 'No. Clik works from what you already record: full episodes, interviews, a folder of footage, or a YouTube link.' },
+  { q: 'What results should I expect?', a: "On the account in our case study, 91% more people were reached and 2.8x as many reels broke out over 60 days. Results depend on the account and the content, and you see the numbers for every version." },
+  { q: 'Will posting this many versions hurt my account?', a: 'Versions go out one at a time, days apart, as trial reels. They never stack up on your profile, and Clik caps how many posts go to one account per day.' },
+  { q: 'Which platforms does it post to?', a: 'Instagram first, because trial reels are an Instagram feature. TikTok is next.' },
+  { q: 'Do you support multicam?', a: 'Yes. Clik switches between camera angles and reframes each one to vertical.' },
+  { q: 'Does a person review the clips?', a: 'Yes. Clik needs a human in the loop. On done with you that is your team, and on done for you our editors review every clip before it posts.' },
+  { q: 'Who owns my data?', a: "You do. We don't train models on your content, and we don't sell it." },
+];
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+
+<section id="faq" class="sec" style="padding-top: 0;">
+  <div class="wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <h2 class="h2">Common questions<span class="dot">.</span></h2>
+    <div style="border-top: 1px solid var(--line);">
+      {faqs.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p class="max-w-[62ch] pb-6 text-[16px] leading-relaxed" style="color: var(--mute);">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />

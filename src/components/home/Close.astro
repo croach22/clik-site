@@ -1,0 +1,24 @@
+---
+// Closing band: the one full-width block of blue on the page, with the
+// free-report form once more for visitors who read to the bottom.
+import SampleForm from './SampleForm';
+const CALENDLY_URL = 'https://calendly.com/clikphotos/clik-agency-demo';
+---
+
+<section id="cta" class="pb-6 md:pb-12">
+  <div class="wrap">
+    <div class="text-white" style="background: var(--blue); border-radius: 28px; padding: clamp(40px, 7vw, 96px) clamp(24px, 6vw, 80px);">
+      <div class="max-w-[620px]">
+        <h2 class="h2">See what your own videos could do.</h2>
+        <p class="mb-7 mt-5 text-[19px] opacity-90">Get a free report on your account, with an estimate of the views your existing videos could reach.</p>
+        <SampleForm
+          client:visible
+          tone="blue"
+          source="home-sample-footer"
+          cta="Get my free report"
+        />
+        <p class="mt-5 text-[15px] opacity-90">Prefer to talk? <a href={CALENDLY_URL} class="font-semibold underline underline-offset-4">Book a call</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>

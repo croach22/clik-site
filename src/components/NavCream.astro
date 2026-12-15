@@ -18,7 +18,6 @@ const t = light
       shell: 'nav-dark',
       logo: '/logo-white.svg',
       link: 'text-clik-cream/85 hover:text-clik-cream',
-      subtle: 'text-clik-cream/60 hover:text-clik-cream',
       panel: 'border-clik-cream/10',
       panelStyle: 'background: rgba(14, 24, 52, 0.97); backdrop-filter: blur(14px);',
       panelLink: 'text-clik-cream/80 hover:bg-clik-cream/5 hover:text-clik-cream',
@@ -28,7 +27,6 @@ const t = light
       shell: 'nav-light',
       logo: '/logo-black.svg',
       link: 'text-clik-midnight/80 hover:text-clik-midnight',
-      subtle: 'text-clik-midnight/55 hover:text-clik-midnight',
       panel: 'border-clik-midnight/10',
       panelStyle: 'background: rgba(249, 247, 241, 0.97); backdrop-filter: blur(14px);',
       panelLink: 'text-clik-midnight/75 hover:bg-clik-midnight/5 hover:text-clik-midnight',
@@ -39,7 +37,7 @@ const pricingHref = '/#pricing';
 const onAgenciesPage = false; // the agencies page is retired; kept so the tracking attributes below stay inert
 
 // Clik sells a service now, so the bar walks the homepage story and ends on a
-// call. Sign in stays for existing software customers.
+// call. No sign-in or sign-up link: the site is a funnel, customers go to the app directly.
 const CALENDLY_URL = 'https://calendly.com/clikphotos/clik-agency-demo';
 const navLinks = [
   { label: 'How it works', href: '/#versions' },
@@ -78,12 +76,6 @@ const navLinks = [
     </div>
 
     <div class="flex items-center gap-4">
-      <a
-        href="https://app.clik.vision"
-        class={`hidden font-ui text-sm font-bold transition-colors md:inline-block ${t.subtle}`}
-      >
-        Sign in
-      </a>
       <a
         href={CALENDLY_URL}
         class="nav-cta hidden items-center gap-1.5 rounded-lg px-4 py-2 font-ui text-sm font-bold md:inline-flex"
@@ -158,10 +150,7 @@ const navLinks = [
   <!-- Pinned bottom CTA -->
   <div class="shrink-0 border-t border-clik-midnight/10 px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
     <div class="flex items-center gap-4">
-      <a href="https://app.clik.vision" class="mobile-menu-link font-ui text-sm font-bold text-clik-midnight/65 transition-colors hover:text-clik-midnight">
-        Sign in
-      </a>
-      <a href={CALENDLY_URL} class="mobile-menu-link clik-btn clik-btn-primary ml-auto">
+      <a href={CALENDLY_URL} class="mobile-menu-link clik-btn clik-btn-primary w-full justify-center">
         Book a call <span aria-hidden="true">→</span>
       </a>
     </div>
